@@ -1,0 +1,31 @@
+[package]
+name = "rigor"
+version = "0.1.0"
+edition = "2021"
+description = "Exact tools for AI assistants: math, counting, dates and time zones, tables, units, regex, diffs, JSON and hashes. One offline MCP server."
+license = "MIT"
+repository = "https://github.com/hexwatch/rigor"
+readme = "README.md"
+keywords = ["mcp", "llm", "ai", "calculator", "claude"]
+categories = ["command-line-utilities", "development-tools", "mathematics"]
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+num-bigint = "0.4"
+num-rational = "0.4"
+num-traits = "0.2"
+num-integer = "0.1"
+chrono = "0.4.38"
+chrono-tz = "0.10"
+regex = "1"
+similar = "2"
+sha2 = "0.10"
+base64 = "0.22"
+csv = "1"
+unicode-segmentation = "1"
+getrandom = "0.2"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

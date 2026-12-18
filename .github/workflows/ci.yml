@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Unit and protocol tests
+        run: cargo test --all-targets
+      - name: Every tool, through the real binary
+        run: cargo run --quiet -- examples
+
+  tidy:
+    name: format, lints, lockfile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Format and lock
+        run: |
+          cargo generate-lockfile
+          cargo fmt --all
+          git status --short
+      - uses: actions/upload-artifact@v6
+        with:
+          name: tidy
+          path: |
+            Cargo.lock
+            src
+            tests
+      - name: Clippy
+        run: cargo clippy --all-targets
