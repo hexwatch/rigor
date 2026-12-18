@@ -2,7 +2,9 @@
 //! differences and business days, using the IANA time zone database.
 
 use super::{args, Tool};
-use chrono::{DateTime, Datelike, Months, NaiveDate, NaiveDateTime, TimeDelta, TimeZone, Utc, Weekday};
+use chrono::{
+    DateTime, Datelike, Months, NaiveDate, NaiveDateTime, TimeDelta, TimeZone, Utc, Weekday,
+};
 use chrono_tz::Tz;
 use serde_json::{json, Value};
 
@@ -51,7 +53,10 @@ fn example() -> Value {
 
 fn run(a: &Value) -> Result<Value, String> {
     let tz = parse_tz(args::opt_str(a, "tz"))?;
-    let op = args::opt_str(a, "operation").unwrap_or("").trim().to_ascii_lowercase();
+    let op = args::opt_str(a, "operation")
+        .unwrap_or("")
+        .trim()
+        .to_ascii_lowercase();
     let op = if !op.is_empty() {
         op
     } else if a.get("end").is_some() {
@@ -78,7 +83,11 @@ fn run(a: &Value) -> Result<Value, String> {
 
 fn parse_tz(s: Option<&str>) -> Result<Tz, String> {
     let s = s.unwrap_or("UTC").trim();
-    if s.is_empty() || s.eq_ignore_ascii_case("utc") || s.eq_ignore_ascii_case("z") || s.eq_ignore_ascii_case("gmt") {
+    if s.is_empty()
+        || s.eq_ignore_ascii_case("utc")
+        || s.eq_ignore_ascii_case("z")
+        || s.eq_ignore_ascii_case("gmt")
+    {
         return Ok(Tz::UTC);
     }
     s.parse::<Tz>().map_err(|_| {
@@ -88,7 +97,10 @@ fn parse_tz(s: Option<&str>) -> Result<Tz, String> {
 
 fn localize(n: NaiveDateTime, tz: Tz) -> Result<DateTime<Tz>, String> {
     tz.from_local_datetime(&n).earliest().ok_or_else(|| {
-        format!("{n} does not exist in {} (the clocks skip it for daylight saving time)", tz.name())
+        format!(
+            "{n} does not exist in {} (the clocks skip it for daylight saving time)",
+            tz.name()
+        )
     })
 }
 
@@ -107,7 +119,10 @@ pub fn parse_when(s: &str, tz: Tz) -> Result<DateTime<Tz>, String> {
         _ => {}
     }
     if let Some(rest) = t.strip_prefix('@') {
-        let secs: i64 = rest.trim().parse().map_err(|_| format!("'{t}' is not @unix-seconds"))?;
+        let secs: i64 = rest
+            .trim()
+            .parse()
+            .map_err(|_| format!("'{t}' is not @unix-seconds"))?;
         let utc = DateTime::from_timestamp(secs, 0).ok_or("timestamp out of range")?;
         return Ok(utc.with_timezone(&tz));
     }
@@ -126,7 +141,15 @@ pub fn parse_when(s: &str, tz: Tz) -> Result<DateTime<Tz>, String> {
             return localize(n, tz);
         }
     }
-    for f in ["%Y-%m-%d", "%Y/%m/%d", "%d %B %Y", "%B %d, %Y", "%d %b %Y", "%b %d, %Y", "%B %d %Y"] {
+    for f in [
+        "%Y-%m-%d",
+        "%Y/%m/%d",
+        "%d %B %Y",
+        "%B %d, %Y",
+        "%d %b %Y",
+        "%b %d, %Y",
+        "%B %d %Y",
+    ] {
         if let Ok(d) = NaiveDate::parse_from_str(t, f) {
             return localize(midnight(d), tz);
         }
@@ -162,7 +185,9 @@ fn describe(dt: &DateTime<Tz>) -> Value {
 }
 
 fn when_text(a: &Value) -> &str {
-    args::opt_str(a, "datetime").or_else(|| args::opt_str(a, "date")).unwrap_or("now")
+    args::opt_str(a, "datetime")
+        .or_else(|| args::opt_str(a, "date"))
+        .unwrap_or("now")
 }
 
 fn convert(a: &Value, tz: Tz) -> Result<Value, String> {
@@ -248,7 +273,9 @@ fn add(a: &Value, tz: Tz, subtract: bool) -> Result<Value, String> {
     let weeks = get("weeks", 520_000)?;
     let days = get("days", 3_650_000)?;
     let bdays = get("business_days", 1_000_000)?;
-    let secs = get("hours", 87_600_000)? * 3600 + get("minutes", 5_256_000_000)? * 60 + get("seconds", 315_360_000_000)?;
+    let secs = get("hours", 87_600_000)? * 3600
+        + get("minutes", 5_256_000_000)? * 60
+        + get("seconds", 315_360_000_000)?;
 
     let mut local = start.naive_local();
     let mut notes = Vec::new();
@@ -281,13 +308,21 @@ fn add(a: &Value, tz: Tz, subtract: bool) -> Result<Value, String> {
         let mut date = local.date();
         let mut left = bdays.unsigned_abs();
         while left > 0 {
-            date = if bdays > 0 { date.succ_opt() } else { date.pred_opt() }.ok_or("date out of range")?;
+            date = if bdays > 0 {
+                date.succ_opt()
+            } else {
+                date.pred_opt()
+            }
+            .ok_or("date out of range")?;
             if cal.is_workday(date) {
                 left -= 1;
             }
         }
         local = date.and_time(local.time());
-        notes.push(format!("business days skip {}", cal.weekend_names().join(" and ")));
+        notes.push(format!(
+            "business days skip {}",
+            cal.weekend_names().join(" and ")
+        ));
     }
     let mut result = localize(local, tz)?;
     if secs != 0 {
@@ -388,7 +423,8 @@ mod tests {
 
     #[test]
     fn diff_days_and_business_days() {
-        let v = run(&json!({"operation": "diff", "start": "2027-01-01", "end": "2027-12-31"})).unwrap();
+        let v =
+            run(&json!({"operation": "diff", "start": "2027-01-01", "end": "2027-12-31"})).unwrap();
         assert_eq!(v["days"], 364);
         assert_eq!(v["calendar"], json!({"years": 0, "months": 11, "days": 30}));
         let v = run(&json!({"start": "2026-12-14", "end": "2026-12-21"})).unwrap();
@@ -403,11 +439,13 @@ mod tests {
         let v = run(&json!({"operation": "add", "datetime": "2024-01-31", "months": 1})).unwrap();
         assert_eq!(v["result"]["date"], "2024-02-29");
         assert!(v["notes"][0].as_str().unwrap().contains("no day 31"));
-        let v = run(&json!({"operation": "add", "datetime": "2026-12-17", "business_days": 2})).unwrap();
+        let v = run(&json!({"operation": "add", "datetime": "2026-12-17", "business_days": 2}))
+            .unwrap();
         assert_eq!(v["result"]["date"], "2026-12-21");
         let v = run(&json!({"operation": "add", "datetime": "2026-12-17", "business_days": 1, "weekend": ["friday", "saturday"]})).unwrap();
         assert_eq!(v["result"]["date"], "2026-12-20");
-        let v = run(&json!({"operation": "subtract", "datetime": "2027-03-01", "days": 1})).unwrap();
+        let v =
+            run(&json!({"operation": "subtract", "datetime": "2027-03-01", "days": 1})).unwrap();
         assert_eq!(v["result"]["date"], "2027-02-28");
     }
 
@@ -417,7 +455,10 @@ mod tests {
         assert_eq!(v["converted"][0]["time"], "09:00:00");
         assert_eq!(v["converted"][1]["time"], "05:00:00");
         assert_eq!(v["converted"][1]["utc_offset"], "-04:00");
-        let err = run(&json!({"operation": "info", "datetime": "2027-03-14 02:30", "tz": "America/New_York"})).unwrap_err();
+        let err = run(
+            &json!({"operation": "info", "datetime": "2027-03-14 02:30", "tz": "America/New_York"}),
+        )
+        .unwrap_err();
         assert!(err.contains("does not exist"));
         assert!(run(&json!({"tz": "Mars/Olympus"})).is_err());
     }

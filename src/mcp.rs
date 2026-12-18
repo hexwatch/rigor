@@ -40,7 +40,11 @@ pub fn handle_line(line: &str) -> Option<Value> {
     };
     if let Value::Array(batch) = &msg {
         let replies: Vec<Value> = batch.iter().filter_map(handle_message).collect();
-        return if replies.is_empty() { None } else { Some(Value::Array(replies)) };
+        return if replies.is_empty() {
+            None
+        } else {
+            Some(Value::Array(replies))
+        };
     }
     handle_message(&msg)
 }
@@ -80,7 +84,10 @@ fn error(id: Value, code: i64, message: &str) -> Value {
 }
 
 fn initialize(params: &Value) -> Value {
-    let asked = params.get("protocolVersion").and_then(Value::as_str).unwrap_or("");
+    let asked = params
+        .get("protocolVersion")
+        .and_then(Value::as_str)
+        .unwrap_or("");
     let version = PROTOCOL_VERSIONS
         .iter()
         .find(|v| **v == asked)
@@ -126,6 +133,8 @@ fn call_tool(params: &Value) -> Result<Value, (i64, String)> {
     let args = params.get("arguments").cloned().unwrap_or(Value::Null);
     Ok(match tools::call(name, &args) {
         Ok(v) => json!({"content": [{"type": "text", "text": v.to_string()}], "isError": false}),
-        Err(e) => json!({"content": [{"type": "text", "text": format!("Error: {e}")}], "isError": true}),
+        Err(e) => {
+            json!({"content": [{"type": "text", "text": format!("Error: {e}")}], "isError": true})
+        }
     })
 }

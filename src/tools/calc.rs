@@ -6,7 +6,7 @@
 
 use super::{args, Tool};
 use num_bigint::BigInt;
-use num_integer::{Integer, Roots};
+use num_integer::Integer;
 use num_rational::BigRational;
 use num_traits::{One, Signed, ToPrimitive, Zero};
 use serde_json::{json, Value};
@@ -101,7 +101,11 @@ pub fn evaluate(s: &str) -> Result<Num, String> {
     if toks.is_empty() {
         return Err("empty expression".into());
     }
-    let mut p = Parser { toks, pos: 0, depth: 0 };
+    let mut p = Parser {
+        toks,
+        pos: 0,
+        depth: 0,
+    };
     let v = p.expr()?;
     if p.pos < p.toks.len() {
         return Err(format!(
@@ -126,7 +130,7 @@ pub fn parse_decimal(s: &str) -> Result<BigRational, String> {
         Some(rest) => (true, rest),
         None => (false, t.strip_prefix('+').unwrap_or(t)),
     };
-    let (mant, exp) = match t.find(|c: char| c == 'e' || c == 'E') {
+    let (mant, exp) = match t.find(['e', 'E']) {
         Some(p) => (&t[..p], t[p + 1..].parse::<i64>().map_err(|_| bad())?),
         None => (t, 0),
     };
@@ -140,7 +144,8 @@ pub fn parse_decimal(s: &str) -> Result<BigRational, String> {
     if int_part.is_empty() && frac_part.is_empty() {
         return Err(bad());
     }
-    if !int_part.chars().all(|c| c.is_ascii_digit()) || !frac_part.chars().all(|c| c.is_ascii_digit())
+    if !int_part.chars().all(|c| c.is_ascii_digit())
+        || !frac_part.chars().all(|c| c.is_ascii_digit())
     {
         return Err(bad());
     }
@@ -318,7 +323,9 @@ fn tokenize(s: &str) -> Result<Vec<Tok>, String> {
                     }
                 }
             }
-            out.push(Tok::Num(c[start..i].iter().filter(|x| **x != '_').collect()));
+            out.push(Tok::Num(
+                c[start..i].iter().filter(|x| **x != '_').collect(),
+            ));
             continue;
         }
         if ch.is_alphabetic() || ch == '_' {
@@ -483,7 +490,11 @@ impl Parser {
                             match self.next() {
                                 Some(Tok::Comma) => continue,
                                 Some(Tok::RParen) => break,
-                                _ => return Err(format!("missing ')' after the arguments of {name}()")),
+                                _ => {
+                                    return Err(format!(
+                                        "missing ')' after the arguments of {name}()"
+                                    ))
+                                }
                             }
                         }
                     }
@@ -645,7 +656,11 @@ fn exact_root(x: &Num, cube: bool) -> Option<Num> {
         return exact_root(&pos, true).map(neg);
     }
     let (n, d) = (r.numer(), r.denom());
-    let (rn, rd) = if cube { (n.cbrt(), d.cbrt()) } else { (n.sqrt(), d.sqrt()) };
+    let (rn, rd) = if cube {
+        (n.cbrt(), d.cbrt())
+    } else {
+        (n.sqrt(), d.sqrt())
+    };
     let p = if cube { 3 } else { 2 };
     if &num_traits::pow(rn.clone(), p) == n && &num_traits::pow(rd.clone(), p) == d {
         Some(Num::Exact(BigRational::new(rn, rd)))
@@ -677,7 +692,10 @@ fn round_to(x: &Num, digits: i64) -> Result<Num, String> {
 fn cmp_num(a: &Num, b: &Num) -> Ordering {
     match (a, b) {
         (Num::Exact(x), Num::Exact(y)) => x.cmp(y),
-        _ => a.to_f64().partial_cmp(&b.to_f64()).unwrap_or(Ordering::Equal),
+        _ => a
+            .to_f64()
+            .partial_cmp(&b.to_f64())
+            .unwrap_or(Ordering::Equal),
     }
 }
 
@@ -697,7 +715,10 @@ fn call(name: &str, a: Vec<Num>) -> Result<Num, String> {
         if n == k {
             Ok(())
         } else {
-            Err(format!("{name}() takes {k} argument{}, got {n}", if k == 1 { "" } else { "s" }))
+            Err(format!(
+                "{name}() takes {k} argument{}, got {n}",
+                if k == 1 { "" } else { "s" }
+            ))
         }
     };
     match name {
@@ -758,7 +779,9 @@ fn call(name: &str, a: Vec<Num>) -> Result<Num, String> {
             let mut best = a[0].clone();
             for x in &a[1..] {
                 let o = cmp_num(x, &best);
-                if (name == "min" && o == Ordering::Less) || (name == "max" && o == Ordering::Greater) {
+                if (name == "min" && o == Ordering::Less)
+                    || (name == "max" && o == Ordering::Greater)
+                {
                     best = x.clone();
                 }
             }
@@ -771,7 +794,11 @@ fn call(name: &str, a: Vec<Num>) -> Result<Num, String> {
             let mut acc = int_arg(&a[0], name)?;
             for x in &a[1..] {
                 let v = int_arg(x, name)?;
-                acc = if name == "gcd" { acc.gcd(&v) } else { acc.lcm(&v) };
+                acc = if name == "gcd" {
+                    acc.gcd(&v)
+                } else {
+                    acc.lcm(&v)
+                };
             }
             Ok(Num::Exact(BigRational::from_integer(acc)))
         }
@@ -779,7 +806,11 @@ fn call(name: &str, a: Vec<Num>) -> Result<Num, String> {
             want(2)?;
             let total = small_int(&a[0], name, 1_000_000)?;
             let k = small_int(&a[1], name, 20_000)?;
-            let v = if name.starts_with('p') || name == "npr" { perm(total, k) } else { choose(total, k) };
+            let v = if name.starts_with('p') || name == "npr" {
+                perm(total, k)
+            } else {
+                choose(total, k)
+            };
             Ok(Num::Exact(BigRational::from_integer(v)))
         }
         "pow" => {

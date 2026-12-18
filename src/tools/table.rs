@@ -91,7 +91,10 @@ fn run(a: &Value) -> Result<Value, String> {
         if names.is_empty() {
             (0..t.headers.len().min(100)).collect()
         } else {
-            names.iter().map(|n| column(&t, n)).collect::<Result<_, _>>()?
+            names
+                .iter()
+                .map(|n| column(&t, n))
+                .collect::<Result<_, _>>()?
         }
     };
     out["column_stats"] = Value::Array(wanted.iter().map(|&c| column_stats(&t, c)).collect());
@@ -145,7 +148,8 @@ fn load(a: &Value) -> Result<Table, String> {
     let has_header = args::opt_bool(a, "has_header", true);
     if let Some(j) = a.get("json") {
         let v = match j {
-            Value::String(s) => serde_json::from_str::<Value>(s).map_err(|e| format!("'json' is not valid JSON: {e}"))?,
+            Value::String(s) => serde_json::from_str::<Value>(s)
+                .map_err(|e| format!("'json' is not valid JSON: {e}"))?,
             other => other.clone(),
         };
         return from_json(&v, has_header);
@@ -162,7 +166,8 @@ fn load(a: &Value) -> Result<Table, String> {
         let text = String::from_utf8_lossy(&bytes);
         let text = text.trim_start_matches('\u{feff}');
         if p.to_ascii_lowercase().ends_with(".json") {
-            let v: Value = serde_json::from_str(text).map_err(|e| format!("'{p}' is not valid JSON: {e}"))?;
+            let v: Value =
+                serde_json::from_str(text).map_err(|e| format!("'{p}' is not valid JSON: {e}"))?;
             return from_json(&v, has_header);
         }
         return from_csv(text, a, has_header);
@@ -173,7 +178,7 @@ fn load(a: &Value) -> Result<Table, String> {
 fn sniff(text: &str) -> u8 {
     let first = text.lines().next().unwrap_or("");
     // last maximum wins, so ',' is preferred on ties
-    [b'|', b'\t', b';', b',']
+    *b"|\t;,"
         .into_iter()
         .max_by_key(|d| first.bytes().filter(|b| b == d).count())
         .filter(|d| first.as_bytes().contains(d))
@@ -183,7 +188,11 @@ fn sniff(text: &str) -> u8 {
 fn from_csv(text: &str, a: &Value, has_header: bool) -> Result<Table, String> {
     let delim = match args::opt_str(a, "delimiter") {
         Some(d) => {
-            let d = if d == "\\t" || d.eq_ignore_ascii_case("tab") { "\t" } else { d };
+            let d = if d == "\\t" || d.eq_ignore_ascii_case("tab") {
+                "\t"
+            } else {
+                d
+            };
             match d.as_bytes() {
                 [b] => *b,
                 _ => return Err("delimiter must be a single character".into()),
@@ -253,7 +262,11 @@ fn from_json(v: &Value, has_header: bool) -> Result<Table, String> {
     if items.iter().all(Value::is_array) {
         let rows = items
             .iter()
-            .map(|r| r.as_array().map(|c| c.iter().map(args::value_text).collect()).unwrap_or_default())
+            .map(|r| {
+                r.as_array()
+                    .map(|c| c.iter().map(args::value_text).collect())
+                    .unwrap_or_default()
+            })
             .collect();
         return Ok(build(rows, has_header));
     }
@@ -265,8 +278,17 @@ fn column(t: &Table, name: &str) -> Result<usize, String> {
     t.headers
         .iter()
         .position(|h| h == name_t)
-        .or_else(|| t.headers.iter().position(|h| h.eq_ignore_ascii_case(name_t)))
-        .ok_or_else(|| format!("no column named '{name}'. Columns: {}", t.headers.join(", ")))
+        .or_else(|| {
+            t.headers
+                .iter()
+                .position(|h| h.eq_ignore_ascii_case(name_t))
+        })
+        .ok_or_else(|| {
+            format!(
+                "no column named '{name}'. Columns: {}",
+                t.headers.join(", ")
+            )
+        })
 }
 
 // ---------------------------------------------------------------- numbers
@@ -286,7 +308,11 @@ pub fn parse_number(s: &str) -> Option<BigRational> {
     if t.is_empty() || t.starts_with('-') || t.starts_with('+') && neg {
         return None;
     }
-    let cleaned = if looks_grouped(t) { t.replace(',', "") } else { t.to_string() };
+    let cleaned = if looks_grouped(t) {
+        t.replace(',', "")
+    } else {
+        t.to_string()
+    };
     let r = parse_decimal(&cleaned).ok()?;
     Some(if neg { -r } else { r })
 }
@@ -298,7 +324,9 @@ fn looks_grouped(t: &str) -> bool {
         && !parts[0].is_empty()
         && parts[0].len() <= 3
         && parts[0].chars().all(|c| c.is_ascii_digit())
-        && parts[1..].iter().all(|p| p.len() == 3 && p.chars().all(|c| c.is_ascii_digit()))
+        && parts[1..]
+            .iter()
+            .all(|p| p.len() == 3 && p.chars().all(|c| c.is_ascii_digit()))
 }
 
 fn fmt(r: &BigRational) -> String {
@@ -328,7 +356,12 @@ pub fn summarize(nums: &[BigRational]) -> Map<String, Value> {
 }
 
 fn column_stats(t: &Table, ci: usize) -> Value {
-    let filled: Vec<&str> = t.rows.iter().map(|r| r[ci].as_str()).filter(|v| !v.trim().is_empty()).collect();
+    let filled: Vec<&str> = t
+        .rows
+        .iter()
+        .map(|r| r[ci].as_str())
+        .filter(|v| !v.trim().is_empty())
+        .collect();
     let nums: Vec<BigRational> = filled.iter().filter_map(|v| parse_number(v)).collect();
     let distinct: HashSet<&str> = filled.iter().map(|v| v.trim()).collect();
     let mut col = json!({
@@ -354,7 +387,10 @@ fn column_stats(t: &Table, ci: usize) -> Value {
         let mut top: Vec<(&str, usize)> = counts.into_iter().collect();
         top.sort_by(|x, y| y.1.cmp(&x.1).then_with(|| x.0.cmp(y.0)));
         col["most_common"] = Value::Array(
-            top.into_iter().take(5).map(|(v, n)| json!({"value": v, "count": n})).collect(),
+            top.into_iter()
+                .take(5)
+                .map(|(v, n)| json!({"value": v, "count": n}))
+                .collect(),
         );
     }
     col
@@ -372,7 +408,18 @@ fn cmp_cells(a: &str, b: &str) -> Ordering {
 // ---------------------------------------------------------------- filters and groups
 
 const OPS: [&str; 13] = [
-    "=", "==", "!=", ">", ">=", "<", "<=", "contains", "not_contains", "starts_with", "ends_with", "empty",
+    "=",
+    "==",
+    "!=",
+    ">",
+    ">=",
+    "<",
+    "<=",
+    "contains",
+    "not_contains",
+    "starts_with",
+    "ends_with",
+    "empty",
     "not_empty",
 ];
 
@@ -386,9 +433,15 @@ fn filter_rows(t: &Table, a: &Value) -> Result<Vec<usize>, String> {
     let mut compiled = Vec::new();
     for f in &filters {
         let col = column(t, args::req_str(f, "column")?)?;
-        let op = args::opt_str(f, "op").unwrap_or("=").trim().to_ascii_lowercase();
+        let op = args::opt_str(f, "op")
+            .unwrap_or("=")
+            .trim()
+            .to_ascii_lowercase();
         if !OPS.contains(&op.as_str()) {
-            return Err(format!("unknown filter op '{op}'. Use one of: {}", OPS.join(" ")));
+            return Err(format!(
+                "unknown filter op '{op}'. Use one of: {}",
+                OPS.join(" ")
+            ));
         }
         let value = f.get("value").map(args::value_text).unwrap_or_default();
         let num = parse_number(&value);
@@ -448,7 +501,10 @@ fn group(t: &Table, gcol: usize, vcol: Option<usize>, limit: usize) -> Value {
             let mut g = json!({"group": k, "rows": rows.len()});
             let mut key = BigRational::from_integer(BigInt::from(rows.len()));
             if let Some(v) = vcol {
-                let nums: Vec<BigRational> = rows.iter().filter_map(|&i| parse_number(&t.rows[i][v])).collect();
+                let nums: Vec<BigRational> = rows
+                    .iter()
+                    .filter_map(|&i| parse_number(&t.rows[i][v]))
+                    .collect();
                 if !nums.is_empty() {
                     key = nums.iter().fold(BigRational::zero(), |acc, x| acc + x);
                     for (kk, vv) in summarize(&nums) {
@@ -507,7 +563,8 @@ mod tests {
         let v = run(&json!({"json": data, "filters": [{"column": "age", "op": ">=", "value": 30}], "return_rows": 5, "sort_by": "age", "descending": true})).unwrap();
         assert_eq!(v["rows"], 2);
         assert_eq!(v["returned_rows"][0]["name"], "Omar");
-        let v = run(&json!({"json": data, "filters": [{"column": "NAME", "value": "SARA"}]})).unwrap();
+        let v =
+            run(&json!({"json": data, "filters": [{"column": "NAME", "value": "SARA"}]})).unwrap();
         assert_eq!(v["rows"], 1);
     }
 
@@ -515,13 +572,18 @@ mod tests {
     fn delimiters_and_errors() {
         let v = run(&json!({"csv": "a;b\n1;2\n3;4"})).unwrap();
         assert_eq!(v["column_stats"][1]["sum"], "6");
-        assert!(run(&json!({"csv": "a,b\n1,2", "group_by": "c"})).unwrap_err().contains("Columns: a, b"));
+        assert!(run(&json!({"csv": "a,b\n1,2", "group_by": "c"}))
+            .unwrap_err()
+            .contains("Columns: a, b"));
         assert!(run(&json!({})).is_err());
     }
 
     #[test]
     fn numbers() {
-        assert_eq!(parse_number("$1,200.5").map(|r| fmt(&r)), Some("1200.5".into()));
+        assert_eq!(
+            parse_number("$1,200.5").map(|r| fmt(&r)),
+            Some("1200.5".into())
+        );
         assert_eq!(parse_number("-€3").map(|r| fmt(&r)), Some("-3".into()));
         assert!(parse_number("2026-12-18").is_none());
         assert!(parse_number("12,5").is_none());

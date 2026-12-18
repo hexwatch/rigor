@@ -59,7 +59,9 @@ fn digest_file<D: Digest>(path: &str) -> Result<String, String> {
     let mut hasher = D::new();
     let mut buf = vec![0u8; 1 << 16];
     loop {
-        let n = f.read(&mut buf).map_err(|e| format!("cannot read '{path}': {e}"))?;
+        let n = f
+            .read(&mut buf)
+            .map_err(|e| format!("cannot read '{path}': {e}"))?;
         if n == 0 {
             break;
         }
@@ -69,9 +71,12 @@ fn digest_file<D: Digest>(path: &str) -> Result<String, String> {
 }
 
 fn unhex(s: &str) -> Result<Vec<u8>, String> {
-    let clean: String = s.chars().filter(|c| !c.is_whitespace() && *c != ':').collect();
+    let clean: String = s
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != ':')
+        .collect();
     let clean = clean.strip_prefix("0x").unwrap_or(&clean);
-    if clean.len() % 2 != 0 || !clean.chars().all(|c| c.is_ascii_hexdigit()) {
+    if !clean.len().is_multiple_of(2) || !clean.chars().all(|c| c.is_ascii_hexdigit()) {
         return Err("not valid hex: it needs an even number of 0-9 a-f characters".into());
     }
     (0..clean.len())
@@ -97,9 +102,14 @@ fn url_decode(bytes: &[u8]) -> Result<Vec<u8>, String> {
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'%' {
-            let pair = bytes.get(i + 1..i + 3).ok_or("'%' must be followed by two hex digits")?;
-            let s = std::str::from_utf8(pair).map_err(|_| "'%' must be followed by two hex digits")?;
-            out.push(u8::from_str_radix(s, 16).map_err(|_| format!("'%{s}' is not a valid escape"))?);
+            let pair = bytes
+                .get(i + 1..i + 3)
+                .ok_or("'%' must be followed by two hex digits")?;
+            let s =
+                std::str::from_utf8(pair).map_err(|_| "'%' must be followed by two hex digits")?;
+            out.push(
+                u8::from_str_radix(s, 16).map_err(|_| format!("'%{s}' is not a valid escape"))?,
+            );
             i += 3;
         } else {
             out.push(bytes[i]);
@@ -120,7 +130,10 @@ fn bytes_out(b: Vec<u8>) -> Value {
 fn run(a: &Value) -> Result<Value, String> {
     let op = args::req_str(a, "operation")?.trim().to_ascii_lowercase();
     if !OPS.contains(&op.as_str()) {
-        return Err(format!("unknown operation '{op}'. Use one of: {}", OPS.join(", ")));
+        return Err(format!(
+            "unknown operation '{op}'. Use one of: {}",
+            OPS.join(", ")
+        ));
     }
     let text = args::opt_str(a, "text");
     let path = args::opt_str(a, "path");
@@ -132,7 +145,8 @@ fn run(a: &Value) -> Result<Value, String> {
             let input: Vec<u8> = match (text, path) {
                 (Some(t), _) => t.as_bytes().to_vec(),
                 (None, Some(p)) => {
-                    let meta = std::fs::metadata(p).map_err(|e| format!("cannot read '{p}': {e}"))?;
+                    let meta =
+                        std::fs::metadata(p).map_err(|e| format!("cannot read '{p}': {e}"))?;
                     if meta.len() > 20 * 1024 * 1024 {
                         return Err(format!("'{p}' is larger than 20 MB"));
                     }
@@ -182,9 +196,18 @@ mod tests {
 
     #[test]
     fn hashes() {
-        assert_eq!(r("sha256", "hello"), "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824");
-        assert_eq!(r("sha256", ""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
-        assert!(r("sha512", "abc").as_str().unwrap().starts_with("ddaf35a193617aba"));
+        assert_eq!(
+            r("sha256", "hello"),
+            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+        );
+        assert_eq!(
+            r("sha256", ""),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        );
+        assert!(r("sha512", "abc")
+            .as_str()
+            .unwrap()
+            .starts_with("ddaf35a193617aba"));
         assert_eq!(run(&super::example()).unwrap()["matches_expected"], true);
     }
 

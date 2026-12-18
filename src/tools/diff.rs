@@ -41,7 +41,12 @@ fn run(a: &Value) -> Result<Value, String> {
     if old.len() + new.len() > 8 << 20 {
         return Err("texts are larger than 8 MB together".into());
     }
-    let mode = match args::opt_str(a, "mode").unwrap_or("lines").trim().to_ascii_lowercase().as_str() {
+    let mode = match args::opt_str(a, "mode")
+        .unwrap_or("lines")
+        .trim()
+        .to_ascii_lowercase()
+        .as_str()
+    {
         "lines" | "line" => "lines",
         "words" | "word" => "words",
         "chars" | "char" | "characters" => "chars",
@@ -93,7 +98,11 @@ fn run(a: &Value) -> Result<Value, String> {
         let context = args::opt_i64(a, "context")?.unwrap_or(3).clamp(0, 1000) as usize;
         let on = args::opt_str(a, "old_name").unwrap_or("old");
         let nn = args::opt_str(a, "new_name").unwrap_or("new");
-        out["unified_diff"] = json!(diff.unified_diff().context_radius(context).header(on, nn).to_string());
+        out["unified_diff"] = json!(diff
+            .unified_diff()
+            .context_radius(context)
+            .header(on, nn)
+            .to_string());
     } else {
         out["marked"] = json!(inline);
     }
@@ -114,7 +123,10 @@ mod tests {
 
     #[test]
     fn words() {
-        let v = run(&json!({"old": "the quick brown fox", "new": "the quick red fox", "mode": "words"})).unwrap();
+        let v = run(
+            &json!({"old": "the quick brown fox", "new": "the quick red fox", "mode": "words"}),
+        )
+        .unwrap();
         let m = v["marked"].as_str().unwrap();
         assert!(m.contains("[-brown-]"), "{m}");
         assert!(m.contains("{+red+}"), "{m}");

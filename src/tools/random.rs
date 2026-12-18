@@ -8,7 +8,8 @@ use std::collections::HashSet;
 pub const TOOL: Tool = Tool {
     name: "random",
     title: "Secure random values",
-    description: "Real random values from the operating system's secure generator: use it whenever \
+    description:
+        "Real random values from the operating system's secure generator: use it whenever \
 a random choice matters (a raffle winner, a shuffled order, a password, a test ID). Kinds: \
 `integer` (min, max, count, unique), `choice` (pick `count` of `items`), `shuffle` (items), \
 `uuid` (version 4), `password` (length, symbols).",
@@ -61,7 +62,14 @@ fn uuid4() -> String {
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
     let h: String = b.iter().map(|x| format!("{x:02x}")).collect();
-    format!("{}-{}-{}-{}-{}", &h[0..8], &h[8..12], &h[12..16], &h[16..20], &h[20..32])
+    format!(
+        "{}-{}-{}-{}-{}",
+        &h[0..8],
+        &h[8..12],
+        &h[12..16],
+        &h[16..20],
+        &h[20..32]
+    )
 }
 
 fn password(len: usize, symbols: bool) -> String {
@@ -75,7 +83,9 @@ fn password(len: usize, symbols: bool) -> String {
     }
     let all: Vec<u8> = sets.concat();
     loop {
-        let pw: Vec<u8> = (0..len).map(|_| all[below(all.len() as u128) as usize]).collect();
+        let pw: Vec<u8> = (0..len)
+            .map(|_| all[below(all.len() as u128) as usize])
+            .collect();
         if sets.iter().all(|s| pw.iter().any(|c| s.contains(c))) {
             return String::from_utf8(pw).expect("ASCII");
         }
@@ -99,7 +109,9 @@ fn run(a: &Value) -> Result<Value, String> {
             let span = (max as i128 - min as i128 + 1) as u128;
             let unique = args::opt_bool(a, "unique", false);
             if unique && (count as u128) > span {
-                return Err(format!("cannot pick {count} different integers from {min} to {max}"));
+                return Err(format!(
+                    "cannot pick {count} different integers from {min} to {max}"
+                ));
             }
             let mut seen = HashSet::new();
             let mut out = Vec::with_capacity(count);
@@ -118,11 +130,16 @@ fn run(a: &Value) -> Result<Value, String> {
             }
             if kind == "shuffle" {
                 shuffle(&mut items);
-                return Ok(json!({"kind": "shuffle", "values": items, "source": "operating system CSPRNG"}));
+                return Ok(
+                    json!({"kind": "shuffle", "values": items, "source": "operating system CSPRNG"}),
+                );
             }
             if args::opt_bool(a, "unique", true) {
                 if count > items.len() {
-                    return Err(format!("cannot pick {count} different items from {}", items.len()));
+                    return Err(format!(
+                        "cannot pick {count} different items from {}",
+                        items.len()
+                    ));
                 }
                 shuffle(&mut items);
                 items.into_iter().take(count).map(Value::String).collect()
@@ -139,9 +156,15 @@ fn run(a: &Value) -> Result<Value, String> {
                 return Err("'length' must be from 8 to 256".into());
             }
             let symbols = args::opt_bool(a, "symbols", true);
-            (0..count).map(|_| json!(password(len as usize, symbols))).collect()
+            (0..count)
+                .map(|_| json!(password(len as usize, symbols)))
+                .collect()
         }
-        other => return Err(format!("unknown kind '{other}': use integer, choice, shuffle, uuid or password")),
+        other => {
+            return Err(format!(
+                "unknown kind '{other}': use integer, choice, shuffle, uuid or password"
+            ))
+        }
     };
     Ok(json!({"kind": kind, "values": values, "source": "operating system CSPRNG"}))
 }
@@ -153,13 +176,27 @@ mod tests {
     #[test]
     fn integers_stay_in_range() {
         let v = run(&json!({"kind": "integer", "min": -3, "max": 3, "count": 500})).unwrap();
-        let vals: Vec<i64> = v["values"].as_array().unwrap().iter().map(|x| x.as_i64().unwrap()).collect();
+        let vals: Vec<i64> = v["values"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_i64().unwrap())
+            .collect();
         assert!(vals.iter().all(|x| (-3..=3).contains(x)));
         assert_eq!(vals.iter().collect::<HashSet<_>>().len(), 7);
-        let v = run(&json!({"kind": "integer", "min": 1, "max": 10, "count": 10, "unique": true})).unwrap();
-        let set: HashSet<i64> = v["values"].as_array().unwrap().iter().map(|x| x.as_i64().unwrap()).collect();
+        let v = run(&json!({"kind": "integer", "min": 1, "max": 10, "count": 10, "unique": true}))
+            .unwrap();
+        let set: HashSet<i64> = v["values"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_i64().unwrap())
+            .collect();
         assert_eq!(set.len(), 10);
-        assert!(run(&json!({"kind": "integer", "min": 1, "max": 3, "count": 4, "unique": true})).is_err());
+        assert!(
+            run(&json!({"kind": "integer", "min": 1, "max": 3, "count": 4, "unique": true}))
+                .is_err()
+        );
     }
 
     #[test]
@@ -181,7 +218,12 @@ mod tests {
         assert_eq!(v["values"].as_array().unwrap().len(), 2);
         assert_ne!(v["values"][0], v["values"][1]);
         let v = run(&json!({"kind": "shuffle", "items": ["a", "b", "c"]})).unwrap();
-        let mut got: Vec<String> = v["values"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect();
+        let mut got: Vec<String> = v["values"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_str().unwrap().to_string())
+            .collect();
         got.sort();
         assert_eq!(got, vec!["a", "b", "c"]);
     }

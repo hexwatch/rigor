@@ -54,7 +54,10 @@ fn main() -> ExitCode {
         }
         Some("schema") => {
             let list = json!({ "tools": mcp::tool_list() });
-            println!("{}", serde_json::to_string_pretty(&list).unwrap_or_default());
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&list).unwrap_or_default()
+            );
             ExitCode::SUCCESS
         }
         Some("examples") => {

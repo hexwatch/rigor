@@ -60,7 +60,8 @@ fn run(a: &Value) -> Result<Value, String> {
             if meta.len() > 50 * 1024 * 1024 {
                 return Err(format!("'{p}' is larger than 50 MB"));
             }
-            text_owned = std::fs::read_to_string(p).map_err(|e| format!("cannot read '{p}': {e}"))?;
+            text_owned =
+                std::fs::read_to_string(p).map_err(|e| format!("cannot read '{p}': {e}"))?;
             match parse(text_owned.trim_start_matches('\u{feff}')) {
                 Ok(v) => v,
                 Err(bad) => return Ok(bad),
@@ -107,9 +108,9 @@ fn run(a: &Value) -> Result<Value, String> {
 }
 
 fn parse(text: &str) -> Result<Value, Value> {
-    serde_json::from_str::<Value>(text).map_err(|e| {
-        json!({"valid": false, "error": e.to_string(), "line": e.line(), "column": e.column()})
-    })
+    serde_json::from_str::<Value>(text).map_err(
+        |e| json!({"valid": false, "error": e.to_string(), "line": e.line(), "column": e.column()}),
+    )
 }
 
 fn type_name(v: &Value) -> &'static str {
@@ -174,9 +175,9 @@ fn parse_path(p: &str) -> Result<Vec<Seg>, String> {
             } else if quoted {
                 segs.push(Seg::Key(inner[1..inner.len() - 1].to_string()));
             } else {
-                let n: i64 = inner
-                    .parse()
-                    .map_err(|_| format!("'[{inner}]' is not an index: use [0], [-1], [*] or ['key']"))?;
+                let n: i64 = inner.parse().map_err(|_| {
+                    format!("'[{inner}]' is not an index: use [0], [-1], [*] or ['key']")
+                })?;
                 segs.push(Seg::Index(n));
             }
             i = close + 1;
@@ -187,7 +188,11 @@ fn parse_path(p: &str) -> Result<Vec<Seg>, String> {
             }
             segs.push(Seg::Key(name));
         } else {
-            return Err(format!("unexpected '{}' at position {} in the path", c[i], i + 1));
+            return Err(format!(
+                "unexpected '{}' at position {} in the path",
+                c[i],
+                i + 1
+            ));
         }
     }
     Ok(segs)
@@ -221,7 +226,7 @@ fn select<'a>(root: &'a Value, segs: &[Seg]) -> Vec<(String, &'a Value)> {
     for seg in segs {
         let mut next: Vec<(String, &'a Value)> = Vec::new();
         for (p, v) in &cur {
-            let v: &'a Value = *v;
+            let v: &'a Value = v;
             match seg {
                 Seg::Key(k) => {
                     if let Some(x) = v.get(k.as_str()) {

@@ -46,7 +46,13 @@ fn run(a: &Value) -> Result<Value, String> {
         return Err("text is larger than 5 MB".into());
     }
     let case_sensitive = args::opt_bool(a, "case_sensitive", false);
-    let fold = |s: &str| if case_sensitive { s.to_string() } else { s.to_lowercase() };
+    let fold = |s: &str| {
+        if case_sensitive {
+            s.to_string()
+        } else {
+            s.to_lowercase()
+        }
+    };
 
     let mut out = json!({
         "characters": text.chars().count(),
@@ -83,7 +89,10 @@ fn run(a: &Value) -> Result<Value, String> {
                 "positions": positions.iter().take(MAX_POSITIONS).collect::<Vec<_>>(),
             });
             if positions.len() > MAX_POSITIONS {
-                r["positions_note"] = json!(format!("first {MAX_POSITIONS} of {} shown", positions.len()));
+                r["positions_note"] = json!(format!(
+                    "first {MAX_POSITIONS} of {} shown",
+                    positions.len()
+                ));
             }
             results.push(r);
         }
@@ -101,7 +110,12 @@ fn run(a: &Value) -> Result<Value, String> {
         }
         let mut list: Vec<(String, usize)> = freq.into_iter().collect();
         list.sort_by(|x, y| y.1.cmp(&x.1).then_with(|| x.0.cmp(&y.0)));
-        out["frequency"] = Value::Array(list.into_iter().take(300).map(|(k, n)| json!([k, n])).collect());
+        out["frequency"] = Value::Array(
+            list.into_iter()
+                .take(300)
+                .map(|(k, n)| json!([k, n]))
+                .collect(),
+        );
     }
     Ok(out)
 }

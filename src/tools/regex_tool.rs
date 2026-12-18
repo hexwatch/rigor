@@ -60,7 +60,9 @@ fn run(a: &Value) -> Result<Value, String> {
         Ok(r) => r,
         Err(e) => return Ok(json!({"valid": false, "error": e.to_string()})),
     };
-    let max = args::opt_i64(a, "max_matches")?.unwrap_or(100).clamp(1, 10_000) as usize;
+    let max = args::opt_i64(a, "max_matches")?
+        .unwrap_or(100)
+        .clamp(1, 10_000) as usize;
     let names: Vec<Option<&str>> = re.capture_names().collect();
 
     let mut matches = Vec::new();
@@ -77,11 +79,15 @@ fn run(a: &Value) -> Result<Value, String> {
         let mut named = Map::new();
         for (i, name) in names.iter().enumerate() {
             if let Some(name) = name {
-                named.insert(name.to_string(), caps.get(i).map_or(Value::Null, |g| json!(g.as_str())));
+                named.insert(
+                    name.to_string(),
+                    caps.get(i).map_or(Value::Null, |g| json!(g.as_str())),
+                );
             }
         }
         let start = text[..m.start()].chars().count();
-        let mut entry = json!({"match": m.as_str(), "start": start, "end": start + m.as_str().chars().count()});
+        let mut entry =
+            json!({"match": m.as_str(), "start": start, "end": start + m.as_str().chars().count()});
         if !groups.is_empty() {
             entry["groups"] = Value::Array(groups);
         }
@@ -102,7 +108,9 @@ fn run(a: &Value) -> Result<Value, String> {
         "positions_are": "0-based character indexes, end exclusive",
     });
     if total > max {
-        out["note"] = json!(format!("only the first {max} of {total} matches are listed"));
+        out["note"] = json!(format!(
+            "only the first {max} of {total} matches are listed"
+        ));
     }
     if let Some(r) = args::opt_str(a, "replace") {
         out["replaced"] = json!(re.replace_all(text, r).to_string());
@@ -121,7 +129,10 @@ mod tests {
         assert_eq!(v["matches"][0]["named"]["user"], "a.b");
         assert_eq!(v["matches"][1]["named"]["domain"], "test.org");
         assert_eq!(v["matches"][0]["start"], 9);
-        assert_eq!(v["replaced"], "Write to a.b at example.com or c at test.org");
+        assert_eq!(
+            v["replaced"],
+            "Write to a.b at example.com or c at test.org"
+        );
         assert_eq!(v["whole_text_matches"], false);
     }
 

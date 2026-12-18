@@ -9,7 +9,8 @@ use serde_json::{json, Value};
 pub const TOOL: Tool = Tool {
     name: "convert_units",
     title: "Exact unit conversion",
-    description: "Convert a value between units exactly: length, mass, time, temperature, data size \
+    description:
+        "Convert a value between units exactly: length, mass, time, temperature, data size \
 (kB = 1000 bytes, KiB = 1024), speed, area, volume (US and imperial gallons), energy, power and \
 pressure. Units are written as symbols or names: km, mi, ft, in, kg, lb, oz, °C, °F, K, GB, GiB, \
 km/h, mph, knot, m2, acre, ha, L, gal, cup, kWh, kcal, hp, psi, bar, atm.",
@@ -43,7 +44,11 @@ struct Unit {
 }
 
 const fn u(category: &'static str, names: &'static [&'static str], factor: &'static str) -> Unit {
-    Unit { category, names, factor }
+    Unit {
+        category,
+        names,
+        factor,
+    }
 }
 
 const GAL: &str = "0.003785411784";
@@ -61,7 +66,11 @@ const UNITS: &[Unit] = &[
     u("length", &["ft", "foot", "feet"], "0.3048"),
     u("length", &["in", "inch", "inches"], "0.0254"),
     u("length", &["nmi", "nautical_mile"], "1852"),
-    u("length", &["ly", "light_year", "lightyear"], "9460730472580800"),
+    u(
+        "length",
+        &["ly", "light_year", "lightyear"],
+        "9460730472580800",
+    ),
     u("length", &["au", "astronomical_unit"], "149597870700"),
     // mass, base kilogram
     u("mass", &["kg", "kilogram", "kilo"], "1"),
@@ -105,16 +114,38 @@ const UNITS: &[Unit] = &[
     u("data", &["gbit", "gigabit"], "1e9/8"),
     // speed, base metre per second
     u("speed", &["m/s", "mps", "meters_per_second"], "1"),
-    u("speed", &["km/h", "kmh", "kph", "kilometers_per_hour", "kilometres_per_hour"], "1000/3600"),
+    u(
+        "speed",
+        &[
+            "km/h",
+            "kmh",
+            "kph",
+            "kilometers_per_hour",
+            "kilometres_per_hour",
+        ],
+        "1000/3600",
+    ),
     u("speed", &["mph", "miles_per_hour"], "1609.344/3600"),
     u("speed", &["kn", "kt", "knot"], "1852/3600"),
     u("speed", &["ft/s", "fps", "feet_per_second"], "0.3048"),
     // area, base square metre
-    u("area", &["m2", "m²", "sqm", "square_meter", "square_metre"], "1"),
-    u("area", &["km2", "km²", "square_kilometer", "square_kilometre"], "1e6"),
+    u(
+        "area",
+        &["m2", "m²", "sqm", "square_meter", "square_metre"],
+        "1",
+    ),
+    u(
+        "area",
+        &["km2", "km²", "square_kilometer", "square_kilometre"],
+        "1e6",
+    ),
     u("area", &["cm2", "cm²", "square_centimeter"], "1e-4"),
     u("area", &["mm2", "mm²"], "1e-6"),
-    u("area", &["ft2", "ft²", "sqft", "sq_ft", "square_foot", "square_feet"], "0.3048^2"),
+    u(
+        "area",
+        &["ft2", "ft²", "sqft", "sq_ft", "square_foot", "square_feet"],
+        "0.3048^2",
+    ),
     u("area", &["in2", "in²", "sqin", "square_inch"], "0.0254^2"),
     u("area", &["yd2", "yd²", "square_yard"], "0.9144^2"),
     u("area", &["mi2", "mi²", "sqmi", "square_mile"], "1609.344^2"),
@@ -125,18 +156,38 @@ const UNITS: &[Unit] = &[
     u("volume", &["l", "liter", "litre"], "1/1000"),
     u("volume", &["dl", "deciliter", "decilitre"], "1e-4"),
     u("volume", &["cl", "centiliter", "centilitre"], "1e-5"),
-    u("volume", &["ml", "milliliter", "millilitre", "cm3", "cc"], "1e-6"),
+    u(
+        "volume",
+        &["ml", "milliliter", "millilitre", "cm3", "cc"],
+        "1e-6",
+    ),
     u("volume", &["gal", "gallon", "us_gallon"], GAL),
     u("volume", &["qt", "quart"], "0.003785411784/4"),
     u("volume", &["pt", "pint"], "0.003785411784/8"),
     u("volume", &["cup"], "0.003785411784/16"),
-    u("volume", &["floz", "fl_oz", "fluid_ounce"], "0.003785411784/128"),
+    u(
+        "volume",
+        &["floz", "fl_oz", "fluid_ounce"],
+        "0.003785411784/128",
+    ),
     u("volume", &["tbsp", "tablespoon"], "0.003785411784/256"),
     u("volume", &["tsp", "teaspoon"], "0.003785411784/768"),
-    u("volume", &["imp_gal", "imperial_gallon", "uk_gallon"], "0.00454609"),
-    u("volume", &["ft3", "ft³", "cuft", "cubic_foot", "cubic_feet"], "0.3048^3"),
+    u(
+        "volume",
+        &["imp_gal", "imperial_gallon", "uk_gallon"],
+        "0.00454609",
+    ),
+    u(
+        "volume",
+        &["ft3", "ft³", "cuft", "cubic_foot", "cubic_feet"],
+        "0.3048^3",
+    ),
     u("volume", &["in3", "in³", "cubic_inch"], "0.0254^3"),
-    u("volume", &["bbl", "barrel", "oil_barrel"], "0.003785411784*42"),
+    u(
+        "volume",
+        &["bbl", "barrel", "oil_barrel"],
+        "0.003785411784*42",
+    ),
     // energy, base joule
     u("energy", &["j", "joule"], "1"),
     u("energy", &["kj", "kilojoule"], "1000"),
@@ -151,7 +202,11 @@ const UNITS: &[Unit] = &[
     u("power", &["w", "watt"], "1"),
     u("power", &["kw", "kilowatt"], "1000"),
     u("power", &["mw", "megawatt"], "1e6"),
-    u("power", &["hp", "horsepower"], "550*0.3048*0.45359237*9.80665"),
+    u(
+        "power",
+        &["hp", "horsepower"],
+        "550*0.3048*0.45359237*9.80665",
+    ),
     // pressure, base pascal
     u("pressure", &["pa", "pascal"], "1"),
     u("pressure", &["hpa", "hectopascal"], "100"),
@@ -181,7 +236,10 @@ fn temp(n: &str) -> Option<char> {
 
 fn lookup(raw: &str) -> Option<Found> {
     let n = raw.trim().to_lowercase().replace(' ', "_");
-    let n = n.trim_start_matches("degrees_").trim_start_matches("degree_").to_string();
+    let n = n
+        .trim_start_matches("degrees_")
+        .trim_start_matches("degree_")
+        .to_string();
     let mut candidates = vec![n.clone()];
     if let Some(s) = n.strip_suffix("es") {
         candidates.push(s.to_string());
@@ -250,11 +308,18 @@ fn unknown(s: &str) -> String {
     let list: Vec<String> = cats
         .iter()
         .map(|c| {
-            let names: Vec<&str> = UNITS.iter().filter(|u| u.category == *c).map(|u| u.names[0]).collect();
+            let names: Vec<&str> = UNITS
+                .iter()
+                .filter(|u| u.category == *c)
+                .map(|u| u.names[0])
+                .collect();
             format!("{c}: {}", names.join(" "))
         })
         .collect();
-    format!("unknown unit '{s}'. Known units: {}; temperature: C F K", list.join("; "))
+    format!(
+        "unknown unit '{s}'. Known units: {}; temperature: C F K",
+        list.join("; ")
+    )
 }
 
 fn read_value(v: &Value) -> Result<BigRational, String> {
@@ -277,7 +342,9 @@ fn run(a: &Value) -> Result<Value, String> {
     let to = lookup(to_s).ok_or_else(|| unknown(to_s))?;
     let result = match (from, to) {
         (Found::Temp(f), Found::Temp(t)) => from_kelvin(t, to_kelvin(f, value.clone())),
-        (Found::Linear(f), Found::Linear(t)) if f.category == t.category => value.clone() * factor(f) / factor(t),
+        (Found::Linear(f), Found::Linear(t)) if f.category == t.category => {
+            value.clone() * factor(f) / factor(t)
+        }
         _ => {
             return Err(format!(
                 "cannot convert {} ({}) to {} ({})",
@@ -296,7 +363,7 @@ fn run(a: &Value) -> Result<Value, String> {
         "result": to_decimal(&result, places),
         "result_number": rational_to_f64(&result),
     });
-    if exact_places(&result).map_or(true, |k| k > places) {
+    if exact_places(&result).is_none_or(|k| k > places) {
         out["rounded_to_places"] = json!(places);
     }
     Ok(out)
@@ -307,13 +374,20 @@ mod tests {
     use super::*;
 
     fn conv(v: Value, from: &str, to: &str) -> String {
-        run(&json!({"value": v, "from": from, "to": to})).unwrap()["result"].as_str().unwrap().to_string()
+        run(&json!({"value": v, "from": from, "to": to})).unwrap()["result"]
+            .as_str()
+            .unwrap()
+            .to_string()
     }
 
     #[test]
     fn every_factor_is_exact() {
         for unit in UNITS {
-            assert!(matches!(evaluate(unit.factor), Ok(Num::Exact(_))), "{}", unit.names[0]);
+            assert!(
+                matches!(evaluate(unit.factor), Ok(Num::Exact(_))),
+                "{}",
+                unit.names[0]
+            );
         }
     }
 
@@ -334,7 +408,11 @@ mod tests {
 
     #[test]
     fn errors() {
-        assert!(run(&json!({"value": 1, "from": "kg", "to": "m"})).unwrap_err().contains("cannot convert"));
-        assert!(run(&json!({"value": 1, "from": "parsec", "to": "m"})).unwrap_err().contains("unknown unit"));
+        assert!(run(&json!({"value": 1, "from": "kg", "to": "m"}))
+            .unwrap_err()
+            .contains("cannot convert"));
+        assert!(run(&json!({"value": 1, "from": "parsec", "to": "m"}))
+            .unwrap_err()
+            .contains("unknown unit"));
     }
 }
