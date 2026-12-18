@@ -178,8 +178,9 @@ fn load(a: &Value) -> Result<Table, String> {
 fn sniff(text: &str) -> u8 {
     let first = text.lines().next().unwrap_or("");
     // last maximum wins, so ',' is preferred on ties
-    *b"|\t;,"
-        .into_iter()
+    b"|\t;,"
+        .iter()
+        .copied()
         .max_by_key(|d| first.bytes().filter(|b| b == d).count())
         .filter(|d| first.as_bytes().contains(d))
         .unwrap_or(b',')
